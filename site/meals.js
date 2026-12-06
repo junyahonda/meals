@@ -1,0 +1,81 @@
+export const categories = ['Produce', 'Meat & seafood', 'Dairy & eggs', 'Bakery', 'Pantry', 'Frozen', 'Other'];
+
+const [produce, meat, dairy, bakery, pantry, frozen] = categories;
+
+export const starters = [
+  ['lemon-chicken', 'Lemon chicken & potatoes', [
+    ['Chicken thighs', 4, 'pieces', meat], ['Baby potatoes', 1, 'lb', produce],
+    ['Lemons', 1, 'whole', produce], ['Green beans', 8, 'oz', produce],
+  ]],
+  ['black-bean-tacos', 'Black bean tacos', [
+    ['Black beans', 1, 'can', pantry], ['Tortillas', 6, 'pieces', bakery],
+    ['Avocados', 1, 'whole', produce], ['Limes', 1, 'whole', produce],
+    ['Cheddar', 4, 'oz', dairy],
+  ]],
+  ['tomato-pasta', 'Tomato basil pasta', [
+    ['Pasta', 8, 'oz', pantry], ['Crushed tomatoes', 1, 'can', pantry],
+    ['Basil', 1, 'bunch', produce], ['Parmesan', 2, 'oz', dairy],
+  ]],
+  ['salmon-rice', 'Salmon & rice bowls', [
+    ['Salmon fillets', 2, 'pieces', meat], ['Rice', 1, 'cup', pantry],
+    ['Cucumbers', 1, 'whole', produce], ['Avocados', 1, 'whole', produce],
+    ['Soy sauce', 2, 'tbsp', pantry],
+  ]],
+  ['chickpea-curry', 'Chickpea coconut curry', [
+    ['Chickpeas', 1, 'can', pantry], ['Coconut milk', 1, 'can', pantry],
+    ['Spinach', 5, 'oz', produce], ['Rice', 1, 'cup', pantry],
+    ['Curry powder', 1, 'tbsp', pantry],
+  ]],
+  ['veg-fried-rice', 'Vegetable fried rice', [
+    ['Rice', 1, 'cup', pantry], ['Eggs', 2, 'whole', dairy],
+    ['Frozen mixed vegetables', 8, 'oz', frozen], ['Soy sauce', 2, 'tbsp', pantry],
+  ]],
+  ['chicken-wraps', 'Chicken Caesar wraps', [
+    ['Chicken breast', 1, 'lb', meat], ['Romaine lettuce', 1, 'head', produce],
+    ['Tortillas', 4, 'pieces', bakery], ['Parmesan', 2, 'oz', dairy],
+    ['Caesar dressing', 0.25, 'cup', pantry],
+  ]],
+  ['broccoli-tofu', 'Broccoli & tofu stir-fry', [
+    ['Firm tofu', 14, 'oz', produce], ['Broccoli', 1, 'head', produce],
+    ['Rice', 1, 'cup', pantry], ['Soy sauce', 2, 'tbsp', pantry],
+  ]],
+  ['pesto-pasta', 'Pesto pasta & peas', [
+    ['Pasta', 8, 'oz', pantry], ['Pesto', 0.25, 'cup', pantry],
+    ['Frozen peas', 1, 'cup', frozen], ['Parmesan', 2, 'oz', dairy],
+  ]],
+  ['grilled-cheese', 'Grilled cheese & tomato soup', [
+    ['Sourdough bread', 4, 'slices', bakery], ['Cheddar', 4, 'oz', dairy],
+    ['Butter', 2, 'tbsp', dairy], ['Tomato soup', 1, 'can', pantry],
+  ]],
+  ['veggie-quesadillas', 'Pepper & bean quesadillas', [
+    ['Tortillas', 4, 'pieces', bakery], ['Black beans', 1, 'can', pantry],
+    ['Bell peppers', 2, 'whole', produce], ['Cheddar', 6, 'oz', dairy],
+  ]],
+  ['sheet-pan-sausage', 'Sheet-pan sausage & vegetables', [
+    ['Italian sausage', 1, 'lb', meat], ['Baby potatoes', 1, 'lb', produce],
+    ['Bell peppers', 2, 'whole', produce], ['Red onions', 1, 'whole', produce],
+  ]],
+].map(([id, name, items]) => ({
+  id, name, ingredients: items.map(([name, quantity, unit, category]) => ({name, quantity, unit, category})),
+}));
+
+function normalize(value) {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function buildGroceries(week, meals) {
+  const ingredients = new Map();
+  for (const id of week) {
+    for (const item of meals.find(meal => meal.id === id)?.ingredients ?? []) {
+      const key = JSON.stringify([normalize(item.name), normalize(item.unit)]);
+      const current = ingredients.get(key);
+      if (current) {
+        current.quantity = Math.round((current.quantity + item.quantity) * 1000) / 1000;
+      } else {
+        ingredients.set(key, {...item, key});
+      }
+    }
+  }
+  return [...ingredients.values()].sort((a, b) =>
+    categories.indexOf(a.category) - categories.indexOf(b.category) || a.name.localeCompare(b.name));
+}
