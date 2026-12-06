@@ -1,4 +1,4 @@
-import { buildGroceries, categories, dinnerOptions, groupIngredients, parseQuantity, starters } from './meals.js';
+import { buildGroceries, categories, dinnerOptions, formatQuantity, groupIngredients, parseQuantity, starters } from './meals.js';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const storageKey = 'weekly-dinners-v1';
@@ -23,6 +23,7 @@ let state = loadState();
 const allMeals = () => [...starters, ...state.custom];
 const groceryItems = () => buildGroceries(state.week, allMeals());
 const editor = $('meal-editor');
+const exactQuantities = new WeakMap();
 let editingId;
 let noticeTimer;
 
@@ -200,12 +201,16 @@ function updateIngredientRows() {
 function addIngredient(item = {}) {
   const row = element('fieldset', 'ingredient-row');
   const name = ingredientInput('ingredient', item.name ?? '', 'e.g. Mushrooms');
-  const quantity = ingredientInput('quantity', item.quantity ?? '', '1');
+  const quantity = ingredientInput('quantity', item.quantity == null ? '' : formatQuantity(item.quantity), '1');
   const unit = ingredientInput('unit', item.unit ?? '', 'e.g. cup');
   const category = element('select');
   name.maxLength = 80;
   unit.maxLength = 24;
   quantity.inputMode = 'decimal';
+  if (item.quantity != null) {
+    exactQuantities.set(quantity, item.quantity);
+    quantity.addEventListener('input', () => exactQuantities.delete(quantity), {once: true});
+  }
   category.name = 'category';
   for (const option of categories) category.add(new Option(option, option));
   category.value = item.category ?? 'Other';
@@ -262,7 +267,7 @@ function saveMeal(event) {
   const ingredients = [];
   for (const row of ingredientRows) {
     const quantityInput = row.querySelector('[name=quantity]');
-    const quantity = parseQuantity(quantityInput.value);
+    const quantity = exactQuantities.get(quantityInput) ?? parseQuantity(quantityInput.value);
     if (quantity === null) {
       return reportFieldError(quantityInput, 'Enter a number or fraction between 0.001 and 100,000.');
     }

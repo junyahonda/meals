@@ -121,3 +121,37 @@ test('320px editor scrolls with a short viewport and saves pasted fractions; dup
   await stock.check();
   await screenshot(page, 'dark-groceries');
 });
+
+test('editing a meal name preserves the stored fraction behind the rounded quantity', {timeout: 15_000}, async t => {
+  const page = await openPhone(t);
+  await page.goto(url);
+  const library = page.getByRole('button', {name: 'Meal library'});
+  await library.click();
+  await page.getByRole('button', {name: '+ Add meal'}).click();
+  const dialog = page.getByRole('dialog');
+  const mealName = dialog.getByLabel('Meal name');
+  const quantity = dialog.getByLabel('Quantity');
+  const save = dialog.getByRole('button', {name: 'Save meal'});
+  await mealName.fill('Soup');
+  await dialog.getByRole('group', {name: 'Ingredient 1'}).getByLabel('Name').fill('Stock');
+  await quantity.fill('1/3');
+  await dialog.getByLabel('Unit').fill('cup');
+  await save.click();
+  await page.waitForFunction(() => !history.state?.weeklyDinnersEditor);
+  await page.reload();
+  await library.click();
+  await page.getByRole('button', {name: 'Edit Soup'}).click();
+  assert.equal(await quantity.inputValue(), '0.33');
+  await mealName.fill('Stock soup');
+  await save.click();
+  await page.waitForFunction(() => !history.state?.weeklyDinnersEditor);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('weekly-dinners-v1')).custom[0].ingredients[0].quantity);
+  assert.equal(stored, 1 / 3);
+
+  await page.getByRole('button', {name: 'This week', exact: true}).click();
+  for (const day of ['Monday', 'Tuesday', 'Wednesday']) {
+    await page.getByLabel(day, {exact: true}).selectOption({label: 'Stock soup'});
+  }
+  await page.getByRole('button', {name: 'View grocery list'}).click();
+  assert.ok(await page.getByRole('checkbox', {name: 'Stock 1 cup', exact: true}).isVisible());
+});
