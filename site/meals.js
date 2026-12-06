@@ -80,6 +80,31 @@ function collapseWhitespace(value) {
   return value.trim().replace(/\s+/g, ' ');
 }
 
+export function parseQuantity(value) {
+  const text = value.replace(/[¼-¾⅐-⅞]/g, fraction => ` ${fraction.normalize('NFKC')}`)
+    .replace(/⁄/g, '/').trim();
+  const fraction = text.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+  const decimal = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i;
+  const grouped = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?(?:e[+-]?\d+)?$/i;
+  const number = grouped.test(text) ? text.replaceAll(',', '') : text.replace(',', '.');
+  const quantity = fraction
+    ? Number(fraction[1] ?? 0) + Number(fraction[2]) / Number(fraction[3])
+    : decimal.test(number) ? Number(number) : NaN;
+  return quantity >= 0.001 && quantity <= 100000 ? quantity : null;
+}
+
+export function formatQuantity(quantity) {
+  return Number(quantity.toFixed(quantity < 0.01 ? 3 : 2)).toString();
+}
+
+function displayUnit(baseQuantity, units) {
+  const ordered = [...units].sort((a, b) => b.factor - a.factor);
+  return ordered.find(unit => {
+    const thousandths = baseQuantity * 1000 / unit.factor;
+    return Math.abs(thousandths - Math.round(thousandths)) <= Number.EPSILON * Math.max(1, thousandths) * 4;
+  }) ?? ordered.at(-1);
+}
+
 export function groupIngredients(items) {
   const ingredients = new Map();
   for (const item of items) {
@@ -91,19 +116,19 @@ export function groupIngredients(items) {
     const {totals} = ingredients.get(key);
     const unitName = collapseWhitespace(item.unit).toLowerCase();
     const unit = units.get(unitName) ?? {group: `unit:${unitName}`, label: unitName, factor: 1};
-    if (!totals.has(unit.group)) totals.set(unit.group, {baseThousandths: 0, units: new Set()});
+    if (!totals.has(unit.group)) totals.set(unit.group, {baseQuantity: 0, units: new Set()});
     const total = totals.get(unit.group);
-    total.baseThousandths += Math.round(item.quantity * 1000) * unit.factor;
+    total.baseQuantity += item.quantity * unit.factor;
     total.units.add(unit);
   }
   return [...ingredients.values()].map(({totals, ...item}) => ({
     ...item,
-    amount: [...totals.values()].map(({baseThousandths, units}) => {
-      const unit = [...units].sort((a, b) => b.factor - a.factor)
-        .find(unit => baseThousandths % unit.factor === 0);
-      return `${baseThousandths / unit.factor / 1000} ${unit.label}`;
+    amount: [...totals.values()].map(({baseQuantity, units}) => {
+      const unit = displayUnit(baseQuantity, units);
+      return `${formatQuantity(baseQuantity / unit.factor)} ${unit.label}`;
     }).join(' + '),
-    checkValue: JSON.stringify([...totals.keys()].sort().map(key => [key, totals.get(key).baseThousandths])),
+    checkValue: JSON.stringify([...totals.keys()].sort().map(key =>
+      [key, Number((totals.get(key).baseQuantity * 1000).toPrecision(15))])),
   }));
 }
 
@@ -111,4 +136,23 @@ export function buildGroceries(week, meals) {
   const items = week.flatMap(id => meals.find(meal => meal.id === id)?.ingredients ?? []);
   return groupIngredients(items).sort((a, b) =>
     categories.indexOf(a.category) - categories.indexOf(b.category) || a.name.localeCompare(b.name));
+}
+
+export function dinnerOptions(meals) {
+  const normalize = name => collapseWhitespace(name).toLowerCase();
+  const counts = new Map();
+  for (const {name} of meals) {
+    const key = normalize(name);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const used = new Set(counts.keys());
+  return meals.map(meal => {
+    if (counts.get(normalize(meal.name)) === 1) return [meal.name, meal.id];
+    const hint = groupIngredients(meal.ingredients).slice(0, 2).map(item => item.name).join(', ');
+    const base = hint ? `${meal.name} (${hint})` : meal.name;
+    let label = base;
+    for (let n = 2; used.has(normalize(label)); n++) label = `${base} (${n})`;
+    used.add(normalize(label));
+    return [label, meal.id];
+  });
 }
