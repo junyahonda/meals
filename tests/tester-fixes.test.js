@@ -48,6 +48,37 @@ test('Back, X and Escape close the editor without leaving a stack of entries', {
   assert.equal(await page.locator('body').innerText(), 'Previous page');
 });
 
+test('one Back closes the editor even with duplicate tagged entries and input focus changes', {timeout: 15_000}, async t => {
+  const page = await openPhone(t, {viewport: {width: 320, height: 640}});
+  await page.goto('data:text/html,Previous%20page');
+  await page.goto(url);
+  await page.getByRole('button', {name: 'Meal library'}).click();
+  const add = page.getByRole('button', {name: '+ Add meal'});
+  const dialog = page.getByRole('dialog');
+  const length = () => page.evaluate(() => history.length);
+  const originalLength = await length();
+
+  await page.evaluate(() => history.pushState({weeklyDinnersEditor: true}, ''));
+  await add.click();
+  assert.equal(await length(), originalLength + 1, 'reuses the existing editor entry');
+  await page.setViewportSize({width: 320, height: 320});
+  await dialog.getByLabel('Quantity').focus();
+  await dialog.getByLabel('Unit').focus();
+  await page.setViewportSize({width: 320, height: 640});
+  assert.equal(await length(), originalLength + 1, 'focus and viewport changes do not push history');
+  await add.evaluate(button => button.click());
+  assert.equal(await length(), originalLength + 1, 'reopening a visible editor is a no-op');
+
+  await page.evaluate(() => history.pushState(history.state, ''));
+  assert.equal(await length(), originalLength + 2);
+  await page.goBack();
+  await dialog.waitFor({state: 'hidden'});
+  await page.waitForFunction(() => !history.state?.weeklyDinnersEditor);
+  assert.ok(await add.isVisible());
+  await page.goBack();
+  assert.equal(await page.locator('body').innerText(), 'Previous page');
+});
+
 test('320px editor scrolls with a short viewport and saves pasted fractions; duplicate meals and dark mode render', {timeout: 30_000}, async t => {
   const page = await openPhone(t, {viewport: {width: 320, height: 640}, permissions: ['clipboard-read', 'clipboard-write']});
   await page.goto(url);
