@@ -18,7 +18,7 @@ function loadState() {
   return {week: emptyWeek(), custom: [], checked: {}};
 }
 
-const state = loadState();
+let state = loadState();
 const allMeals = () => [...starters, ...state.custom];
 const groceryItems = () => buildGroceries(state.week, allMeals());
 const editor = $('meal-editor');
@@ -325,7 +325,17 @@ $('add-ingredient').addEventListener('click', () => addIngredient().focus());
 $('meal-form').addEventListener('submit', saveMeal);
 $('delete-meal').addEventListener('click', deleteMeal);
 
-renderWeek();
-renderGroceries(groceryItems());
-renderLibrary();
+function renderPlanner() {
+  renderWeek();
+  renderGroceries(groceryItems());
+  renderLibrary();
+}
+
+window.addEventListener('storage', event => {
+  if (event.storageArea !== localStorage || (event.key !== storageKey && event.key !== null)) return;
+  state = loadState();
+  renderPlanner();
+});
+
+renderPlanner();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

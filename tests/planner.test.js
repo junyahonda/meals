@@ -117,3 +117,27 @@ test('mobile planning, shopping, and custom meal flow', {timeout: 30_000}, async
   assert.deepEqual(errors, []);
   assert.deepEqual(externalRequests, []);
 });
+
+test('open tabs keep each other’s dinner picks and grocery checkmarks', {timeout: 15_000}, async t => {
+  const browser = await chromium.launch({
+    ...(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {channel: 'chrome'}),
+  });
+  t.after(() => browser.close());
+  const context = await browser.newContext();
+  const [first, second] = await Promise.all([context.newPage(), context.newPage()]);
+  await Promise.all([first.goto(url), second.goto(url)]);
+
+  await first.getByLabel('Monday', {exact: true}).selectOption('lemon-chicken');
+  await second.getByText('1 of 7 dinners planned', {exact: true}).waitFor({timeout: 5000});
+  await second.getByLabel('Tuesday', {exact: true}).selectOption('black-bean-tacos');
+  await first.getByText('2 of 7 dinners planned', {exact: true}).waitFor({timeout: 5000});
+  assert.equal(await first.getByLabel('Monday', {exact: true}).inputValue(), 'lemon-chicken');
+  assert.equal(await first.getByLabel('Tuesday', {exact: true}).inputValue(), 'black-bean-tacos');
+
+  for (const tab of [first, second]) {
+    await tab.locator('.tabs button[data-view=groceries]').click();
+  }
+  const lemons = 'Lemons 1 whole';
+  await second.getByRole('checkbox', {name: lemons, exact: true}).check();
+  await first.getByRole('checkbox', {name: lemons, exact: true, checked: true}).waitFor({timeout: 5000});
+});
