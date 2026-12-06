@@ -59,23 +59,56 @@ export const starters = [
   id, name, ingredients: items.map(([name, quantity, unit, category]) => ({name, quantity, unit, category})),
 }));
 
-function normalize(value) {
-  return value.trim().replace(/\s+/g, ' ').toLowerCase();
+const units = new Map();
+for (const [group, label, factor, aliases] of [
+  ['us-volume', 'tsp', 1, ['teaspoon', 'teaspoons']],
+  ['us-volume', 'tbsp', 3, ['tablespoon', 'tablespoons']],
+  ['us-volume', 'cup', 48, ['cups']],
+  ['us-weight', 'oz', 1, ['ounce', 'ounces']],
+  ['us-weight', 'lb', 16, ['lbs', 'pound', 'pounds']],
+  ['metric-weight', 'g', 1, ['gram', 'grams']],
+  ['metric-weight', 'kg', 1000, ['kilogram', 'kilograms']],
+  ['metric-volume', 'mL', 1, ['milliliter', 'milliliters']],
+  ['metric-volume', 'L', 1000, ['liter', 'liters']],
+  ['unit:can', 'can', 1, ['cans']],
+]) {
+  const unit = {group, label, factor};
+  for (const alias of [label.toLowerCase(), ...aliases]) units.set(alias, unit);
+}
+
+function collapseWhitespace(value) {
+  return value.trim().replace(/\s+/g, ' ');
+}
+
+export function groupIngredients(items) {
+  const ingredients = new Map();
+  for (const item of items) {
+    const name = collapseWhitespace(item.name);
+    const key = JSON.stringify(name.toLowerCase());
+    if (!ingredients.has(key)) {
+      ingredients.set(key, {key, name: name.charAt(0).toUpperCase() + name.slice(1), category: item.category, totals: new Map()});
+    }
+    const {totals} = ingredients.get(key);
+    const unitName = collapseWhitespace(item.unit).toLowerCase();
+    const unit = units.get(unitName) ?? {group: `unit:${unitName}`, label: unitName, factor: 1};
+    if (!totals.has(unit.group)) totals.set(unit.group, {baseThousandths: 0, units: new Set()});
+    const total = totals.get(unit.group);
+    total.baseThousandths += Math.round(item.quantity * 1000) * unit.factor;
+    total.units.add(unit);
+  }
+  return [...ingredients.values()].map(({totals, ...item}) => ({
+    ...item,
+    amount: [...totals.values()].map(({baseThousandths, units}) => {
+      const unit = [...units].sort((a, b) => b.factor - a.factor)
+        .find(unit => baseThousandths % unit.factor === 0);
+      return `${baseThousandths / unit.factor / 1000} ${unit.label}`;
+    }).join(' + '),
+    checkValue: JSON.stringify([...totals.keys()].sort().map(key => [key, totals.get(key).baseThousandths])),
+  }));
 }
 
 export function buildGroceries(week, meals) {
-  const ingredients = new Map();
-  for (const id of week) {
-    for (const item of meals.find(meal => meal.id === id)?.ingredients ?? []) {
-      const key = JSON.stringify([normalize(item.name), normalize(item.unit)]);
-      const current = ingredients.get(key);
-      if (current) {
-        current.quantity = Math.round((current.quantity + item.quantity) * 1000) / 1000;
-      } else {
-        ingredients.set(key, {...item, key});
-      }
-    }
-  }
-  return [...ingredients.values()].sort((a, b) =>
+  const items = week.flatMap(id => meals.find(meal => meal.id === id)?.ingredients ?? []);
+  return groupIngredients(items).sort((a, b) =>
     categories.indexOf(a.category) - categories.indexOf(b.category) || a.name.localeCompare(b.name));
 }

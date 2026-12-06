@@ -54,6 +54,7 @@ test('mobile planning, shopping, and custom meal flow', {timeout: 30_000}, async
   await second.getByLabel('Aisle').selectOption('Pantry');
   await editor.getByRole('button', {name: 'Save meal'}).click();
   assert.ok(await page.getByRole('heading', {name: 'Crispy chickpea bowls'}).isVisible());
+  assert.equal(await page.locator('#custom-meals .meal-info p').innerText(), 'Chickpeas');
   await screenshot('mobile-library.png');
 
   const week = page.getByRole('button', {name: 'This week', exact: true});
@@ -70,20 +71,20 @@ test('mobile planning, shopping, and custom meal flow', {timeout: 30_000}, async
 
   await page.getByRole('button', {name: 'View grocery list'}).click();
   const pantry = page.locator('.grocery-group').filter({has: page.getByRole('heading', {name: 'Pantry', exact: true})});
-  const cans = pantry.getByRole('checkbox', {name: 'Chickpeas 2.5 can', exact: true});
-  assert.ok(await cans.isVisible());
-  assert.ok(await pantry.getByRole('checkbox', {name: 'Chickpeas 1 cup', exact: true}).isVisible());
+  const chickpeas = pantry.getByRole('checkbox', {name: 'Chickpeas 2.5 can + 1 cup', exact: true});
+  assert.ok(await chickpeas.isVisible());
+  assert.equal(await pantry.getByRole('checkbox', {name: /^Chickpeas /i}).count(), 1);
   assert.ok(await pantry.getByRole('checkbox', {name: 'Rice 2 cup', exact: true}).isVisible());
-  await cans.check();
+  await chickpeas.check();
   assert.match(await page.locator('#shopping-progress').innerText(), /1 of \d+ items checked/);
   await page.evaluate(() => Object.defineProperty(navigator, 'share', {value: undefined, configurable: true}));
   await page.getByRole('button', {name: 'Copy / share'}).click();
   await page.getByText('Grocery list copied.', {exact: true}).waitFor();
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /☑ Chickpeas — 2.5 can/);
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /☑ Chickpeas — 2\.5 can \+ 1 cup/);
   await page.reload();
   assert.match(await tuesday.locator('option:checked').innerText(), /Crispy chickpea bowls/);
   await groceries.click();
-  assert.ok(await cans.isChecked());
+  assert.ok(await chickpeas.isChecked());
   await screenshot('mobile-groceries.png');
 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -98,7 +99,7 @@ test('mobile planning, shopping, and custom meal flow', {timeout: 30_000}, async
   await ingredient.getByLabel('Quantity').fill('2');
   await editor.getByRole('button', {name: 'Save meal'}).click();
   await groceries.click();
-  const updated = pantry.getByRole('checkbox', {name: 'Chickpeas 3 can', exact: true});
+  const updated = pantry.getByRole('checkbox', {name: 'Chickpeas 3 can + 1 cup', exact: true});
   assert.ok(await updated.isVisible());
   assert.equal(await updated.isChecked(), false);
 

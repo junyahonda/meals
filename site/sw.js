@@ -1,5 +1,5 @@
 const prefix = 'weekly-dinners-';
-const cacheName = prefix + 'v1';
+const cacheName = prefix + 'v2';
 const shell = ['./', './index.html', './style.css', './app.js', './meals.js', './plate.svg', './icon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {

@@ -1,4 +1,4 @@
-import { buildGroceries, categories, starters } from './meals.js';
+import { buildGroceries, categories, groupIngredients, starters } from './meals.js';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const storageKey = 'weekly-dinners-v1';
@@ -92,12 +92,8 @@ function renderWeek() {
   updatePlan();
 }
 
-function amount(item) {
-  return `${item.quantity} ${item.unit}`;
-}
-
 function checked(item) {
-  return state.checked[item.key] === item.quantity;
+  return state.checked[item.key] === item.checkValue;
 }
 
 function groceryProgress(items) {
@@ -129,12 +125,12 @@ function renderGroceries(items) {
       box.type = 'checkbox';
       box.checked = checked(item);
       box.addEventListener('change', () => {
-        if (box.checked) state.checked[item.key] = item.quantity;
+        if (box.checked) state.checked[item.key] = item.checkValue;
         else delete state.checked[item.key];
         save();
         groceryProgress(items);
       });
-      label.append(box, element('span', 'item-name', item.name), element('span', 'amount', amount(item)));
+      label.append(box, element('span', 'item-name', item.name), element('span', 'amount', item.amount));
       rows.append(label);
     }
     section.append(rows);
@@ -144,7 +140,7 @@ function renderGroceries(items) {
 
 function updateGroceries() {
   const items = groceryItems();
-  state.checked = Object.fromEntries(items.filter(checked).map(item => [item.key, item.quantity]));
+  state.checked = Object.fromEntries(items.filter(checked).map(item => [item.key, item.checkValue]));
   save();
   renderGroceries(items);
 }
@@ -154,7 +150,7 @@ function mealCard(meal, custom) {
   const info = element('div', 'meal-info');
   info.append(
     element('h3', '', meal.name),
-    element('p', '', meal.ingredients.map(item => item.name).join(' · ')),
+    element('p', '', groupIngredients(meal.ingredients).map(item => item.name).join(' · ')),
   );
   card.append(info);
   if (custom) {
@@ -292,7 +288,7 @@ async function shareList() {
   const text = ['Weekly Dinners — Grocery list', ...categories.flatMap(category => {
     const group = items.filter(item => item.category === category);
     return group.length ? ['', category, ...group.map(item =>
-      `${checked(item) ? '☑' : '☐'} ${item.name} — ${amount(item)}`)] : [];
+      `${checked(item) ? '☑' : '☐'} ${item.name} — ${item.amount}`)] : [];
   })].join('\n');
   if (navigator.share) {
     try {
