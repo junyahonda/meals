@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <pattern id="cloth" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 0h12v24H0zM0 0h24v12H0z" fill="#fff9e7" opacity=".2"/>
+    </pattern>
+  </defs>
+  <g transform="rotate(-15 132 118)">
+    <rect x="47" y="33" width="176" height="176" rx="12" fill="#ca674b"/>
+    <rect x="47" y="33" width="176" height="176" rx="12" fill="url(#cloth)"/>
+    <rect x="53" y="39" width="164" height="164" rx="9" fill="none" stroke="#f3bbab" stroke-width="1" stroke-dasharray="3 4"/>
+  </g>
+  <circle cx="136" cy="125" r="77" fill="#233f2e" opacity=".48"/>
+  <circle cx="132" cy="118" r="77" fill="#fcf3dc"/>
+  <circle cx="132" cy="118" r="67" fill="none" stroke="#d1b98c" stroke-width="1"/>
+  <circle cx="132" cy="118" r="59" fill="#e8efdb" stroke="#d1b98c" stroke-width="1"/>
+  <g fill="#537749">
+    <path d="M135 131c3-31 16-45 41-48-4 27-15 37-41 48Zm4 3c16-18 33-23 48-13-15 18-28 23-48 13Zm-12-8c-24-9-34-24-30-45 24 8 35 23 30 45Z"/>
+    <path d="M124 147c-19 0-33-9-42-29 26-6 41 4 42 29Z"/>
+  </g>
+  <g fill="none" stroke="#9cb081" stroke-width="1.5" stroke-linecap="round">
+    <path d="M122 163c3-19 14-43 39-66m-29 48c13-10 29-15 45-19m-48 10c-6-17-14-31-24-43m19 53c-8-9-19-15-30-18"/>
+  </g>
+  <circle cx="139" cy="133" r="27" fill="#c9933e"/>
+  <circle cx="139" cy="130" r="27" fill="#f5cd60"/>
+  <circle cx="139" cy="130" r="21" fill="#ffeaa7" stroke="#fff3c5" stroke-width="2"/>
+  <path d="m139 110 0 40m-20-20h40m-34-14 28 28m0-28-28 28" fill="none" stroke="#f4c858" stroke-width="1.5"/>
+  <g fill="#cd6245">
+    <circle cx="106" cy="142" r="8"/><circle cx="116" cy="154" r="6"/><circle cx="157" cy="101" r="7"/>
+  </g>
+  <g transform="rotate(-18 38 139)" stroke="#f5cf68" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M30 101v19c0 5 3 8 8 8s8-3 8-8v-19m-11 0v19m6-19v19m-3 8v51" />
+    <path d="M36 147h4v32a2 2 0 0 1-4 0Z" fill="#f5cf68"/>
+  </g>
+  <g fill="none" stroke="#f5cf68" stroke-width="2" stroke-linecap="round">
+    <path d="M47 33v12m-6-6h12m159 172v12m-6-6h12M24 67l3 5m185-38 4-5"/>
+    <circle cx="28" cy="198" r="2"/>
+  </g>
+</svg>
