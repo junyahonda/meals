@@ -25,6 +25,7 @@ const groceryItems = () => buildGroceries(state.week, allMeals());
 const editor = $('meal-editor');
 const exactQuantities = new WeakMap();
 let editingId;
+let returningFromEditor = false;
 let noticeTimer;
 
 function save() {
@@ -231,6 +232,7 @@ function addIngredient(item = {}) {
 }
 
 function openEditor(meal) {
+  if (editor.open || returningFromEditor) return;
   editingId = meal?.id;
   $('editor-title').textContent = meal ? 'Edit meal' : 'Add a meal';
   $('meal-name').value = meal?.name ?? '';
@@ -238,9 +240,16 @@ function openEditor(meal) {
   $('delete-meal').hidden = !meal;
   $('ingredient-fields').replaceChildren();
   for (const item of meal?.ingredients ?? [{}]) addIngredient(item);
-  history.pushState({...history.state, [editorHistoryKey]: true}, '');
+  if (!history.state?.[editorHistoryKey]) {
+    history.pushState({...history.state, [editorHistoryKey]: true}, '');
+  }
   editor.showModal();
   $('meal-name').focus();
+}
+
+function stepPastEditorEntry() {
+  returningFromEditor = Boolean(history.state?.[editorHistoryKey]);
+  if (returningFromEditor) history.back();
 }
 
 function keepEditorFieldVisible() {
@@ -345,10 +354,15 @@ $('share-list').addEventListener('click', shareList);
 $('add-meal').addEventListener('click', () => openEditor());
 $('close-editor').addEventListener('click', () => editor.close());
 editor.addEventListener('close', () => {
-  if (!editor.open && history.state?.[editorHistoryKey]) history.back();
+  if (!editor.open && !returningFromEditor) stepPastEditorEntry();
 });
 window.addEventListener('popstate', () => {
-  if (editor.open && !history.state?.[editorHistoryKey]) editor.close();
+  if (editor.open) {
+    editor.close();
+    stepPastEditorEntry();
+  } else if (returningFromEditor) {
+    stepPastEditorEntry();
+  }
 });
 editor.addEventListener('focusin', keepEditorFieldVisible);
 window.visualViewport?.addEventListener('resize', keepEditorFieldVisible);
