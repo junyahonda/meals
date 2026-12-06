@@ -85,9 +85,11 @@ export function parseQuantity(value) {
     .replace(/⁄/g, '/').trim();
   const fraction = text.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
   const decimal = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i;
+  const grouped = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?(?:e[+-]?\d+)?$/i;
+  const number = grouped.test(text) ? text.replaceAll(',', '') : text.replace(',', '.');
   const quantity = fraction
     ? Number(fraction[1] ?? 0) + Number(fraction[2]) / Number(fraction[3])
-    : decimal.test(text) ? Number(text.replace(',', '.')) : NaN;
+    : decimal.test(number) ? Number(number) : NaN;
   return quantity >= 0.001 && quantity <= 100000 ? Math.round(quantity * 1000) / 1000 : null;
 }
 

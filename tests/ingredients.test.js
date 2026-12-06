@@ -53,6 +53,13 @@ test('quantity parsing accepts decimal and fraction notation without accepting m
   ]) assert.equal(parseQuantity(input), expected, input);
 });
 
+test('quantity parsing distinguishes thousands separators from decimal commas', () => {
+  for (const [input, expected] of [
+    ['1,000', 1000], ['12,500', 12500], ['1,000.5', 1000.5], ['100,000', 100000],
+    ['0,5', 0.5], ['0,125', 0.125], ['12,50', 12.5], ['1,00,0', null], ['100,001', null],
+  ]) assert.equal(parseQuantity(input), expected, input);
+});
+
 test('dinner choices distinguish matching names without changing meal IDs', () => {
   const meals = [
     {id: 'a', name: 'Soup', ingredients: [ingredient('Stock', 1, 'cup')]},
