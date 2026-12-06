@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf7ef">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#faf7ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151c17" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Plan your dinners and bring one grocery list to the store. No account required.">
   <title>Weekly Dinners</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -83,13 +85,15 @@
         <h2 id="editor-title">Add a meal</h2>
         <button type="button" class="quiet" id="close-editor" aria-label="Close meal editor">✕</button>
       </div>
-      <label class="field">Meal name <input id="meal-name" required maxlength="80" placeholder="e.g. Mushroom risotto"></label>
-      <h3>Ingredients</h3>
-      <div id="ingredient-fields"></div>
-      <button type="button" class="secondary" id="add-ingredient">+ Add ingredient</button>
-      <div class="dialog-actions">
-        <button type="button" class="danger" id="delete-meal" hidden>Delete meal</button>
-        <button type="submit" class="primary">Save meal</button>
+      <div class="editor-body">
+        <label class="field">Meal name <input id="meal-name" required maxlength="80" placeholder="e.g. Mushroom risotto"></label>
+        <h3>Ingredients</h3>
+        <div id="ingredient-fields"></div>
+        <button type="button" class="secondary" id="add-ingredient">+ Add ingredient</button>
+        <div class="dialog-actions">
+          <button type="button" class="danger" id="delete-meal" hidden>Delete meal</button>
+          <button type="submit" class="primary">Save meal</button>
+        </div>
       </div>
     </form>
   </dialog>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildGroceries, groupIngredients, starters } from '../site/meals.js';
+import { buildGroceries, dinnerOptions, groupIngredients, parseQuantity, starters } from '../site/meals.js';
 
 function ingredient(name, quantity, unit) {
   return {name, quantity, unit, category: 'Pantry'};
@@ -43,4 +43,24 @@ test('starter meals use a consistent unit for each ingredient', () => {
       else ingredients.set(name, unit);
     }
   }
+});
+
+test('quantity parsing accepts decimal and fraction notation without accepting malformed amounts', () => {
+  for (const [input, expected] of [
+    ['1/2', 0.5], [' 1  1 / 2 ', 1.5], ['½', 0.5], ['1½', 1.5],
+    ['⅓', 0.333], ['¾', 0.75], ['0,5', 0.5], ['.5', 0.5], ['100000', 100000],
+    ['1/0', null], ['1//2', null], ['1/2 cup', null], ['0', null], ['-½', null], ['100001', null],
+  ]) assert.equal(parseQuantity(input), expected, input);
+});
+
+test('dinner choices distinguish matching names without changing meal IDs', () => {
+  const meals = [
+    {id: 'a', name: 'Soup', ingredients: [ingredient('Stock', 1, 'cup')]},
+    {id: 'b', name: 'Soup', ingredients: [ingredient('Lentils', 1, 'cup')]},
+    {id: 'c', name: 'Soup', ingredients: [ingredient('stock', 2, 'cup')]},
+    {id: 'd', name: 'Salad', ingredients: [ingredient('Lettuce', 1, 'head')]},
+  ];
+  assert.deepEqual(dinnerOptions(meals), [
+    ['Soup (Stock)', 'a'], ['Soup (Lentils)', 'b'], ['Soup (Stock) (2)', 'c'], ['Salad', 'd'],
+  ]);
 });

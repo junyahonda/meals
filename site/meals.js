@@ -80,6 +80,17 @@ function collapseWhitespace(value) {
   return value.trim().replace(/\s+/g, ' ');
 }
 
+export function parseQuantity(value) {
+  const text = value.replace(/[¼-¾⅐-⅞]/g, fraction => ` ${fraction.normalize('NFKC')}`)
+    .replace(/⁄/g, '/').trim();
+  const fraction = text.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+  const decimal = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i;
+  const quantity = fraction
+    ? Number(fraction[1] ?? 0) + Number(fraction[2]) / Number(fraction[3])
+    : decimal.test(text) ? Number(text.replace(',', '.')) : NaN;
+  return quantity >= 0.001 && quantity <= 100000 ? Math.round(quantity * 1000) / 1000 : null;
+}
+
 export function groupIngredients(items) {
   const ingredients = new Map();
   for (const item of items) {
@@ -111,4 +122,23 @@ export function buildGroceries(week, meals) {
   const items = week.flatMap(id => meals.find(meal => meal.id === id)?.ingredients ?? []);
   return groupIngredients(items).sort((a, b) =>
     categories.indexOf(a.category) - categories.indexOf(b.category) || a.name.localeCompare(b.name));
+}
+
+export function dinnerOptions(meals) {
+  const normalize = name => collapseWhitespace(name).toLowerCase();
+  const counts = new Map();
+  for (const {name} of meals) {
+    const key = normalize(name);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const used = new Set(counts.keys());
+  return meals.map(meal => {
+    if (counts.get(normalize(meal.name)) === 1) return [meal.name, meal.id];
+    const hint = groupIngredients(meal.ingredients).slice(0, 2).map(item => item.name).join(', ');
+    const base = hint ? `${meal.name} (${hint})` : meal.name;
+    let label = base;
+    for (let n = 2; used.has(normalize(label)); n++) label = `${base} (${n})`;
+    used.add(normalize(label));
+    return [label, meal.id];
+  });
 }

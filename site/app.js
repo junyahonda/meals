@@ -1,7 +1,8 @@
-import { buildGroceries, categories, groupIngredients, starters } from './meals.js';
+import { buildGroceries, categories, dinnerOptions, groupIngredients, parseQuantity, starters } from './meals.js';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const storageKey = 'weekly-dinners-v1';
+const editorHistoryKey = 'weeklyDinnersEditor';
 const $ = id => document.getElementById(id);
 
 function emptyWeek() {
@@ -70,14 +71,14 @@ function updatePlan() {
 }
 
 function renderWeek() {
-  const meals = allMeals();
+  const options = dinnerOptions(allMeals());
   $('week-grid').replaceChildren(...days.map((day, i) => {
     const row = element('div', 'day');
     const label = element('label', 'day-label', day);
     const select = element('select', 'dinner-select');
     select.id = label.htmlFor = `dinner-${i}`;
     select.add(new Option('Choose dinner', ''));
-    for (const meal of meals) select.add(new Option(meal.name, meal.id));
+    for (const [label, id] of options) select.add(new Option(label, id));
     select.value = state.week[i];
     row.classList.toggle('planned', Boolean(select.value));
     select.addEventListener('change', () => {
@@ -204,9 +205,7 @@ function addIngredient(item = {}) {
   const category = element('select');
   name.maxLength = 80;
   unit.maxLength = 24;
-  quantity.type = 'number';
-  quantity.step = quantity.min = '0.001';
-  quantity.max = '100000';
+  quantity.inputMode = 'decimal';
   category.name = 'category';
   for (const option of categories) category.add(new Option(option, option));
   category.value = item.category ?? 'Other';
@@ -234,8 +233,23 @@ function openEditor(meal) {
   $('delete-meal').hidden = !meal;
   $('ingredient-fields').replaceChildren();
   for (const item of meal?.ingredients ?? [{}]) addIngredient(item);
+  history.pushState({...history.state, [editorHistoryKey]: true}, '');
   editor.showModal();
   $('meal-name').focus();
+}
+
+function keepEditorFieldVisible() {
+  if (!editor.open) return;
+  const viewport = window.visualViewport;
+  if (viewport) editor.style.setProperty('--editor-viewport', `${viewport.height}px`);
+  const field = document.activeElement?.closest('.field');
+  if (editor.contains(field)) field.scrollIntoView({block: 'nearest', inline: 'nearest'});
+}
+
+function reportFieldError(input, message) {
+  input.setCustomValidity(message);
+  input.reportValidity();
+  input.addEventListener('input', () => input.setCustomValidity(''), {once: true});
 }
 
 function saveMeal(event) {
@@ -244,21 +258,25 @@ function saveMeal(event) {
   const ingredientRows = [...$('ingredient-fields').children];
   const textInputs = [nameInput, ...$('ingredient-fields').querySelectorAll('input[type="text"], input:not([type])')];
   const blank = textInputs.find(input => !input.value.trim());
-  if (blank) {
-    blank.setCustomValidity('Please enter a value.');
-    blank.reportValidity();
-    blank.addEventListener('input', () => blank.setCustomValidity(''), {once: true});
-    return;
+  if (blank) return reportFieldError(blank, 'Please enter a value.');
+  const ingredients = [];
+  for (const row of ingredientRows) {
+    const quantityInput = row.querySelector('[name=quantity]');
+    const quantity = parseQuantity(quantityInput.value);
+    if (quantity === null) {
+      return reportFieldError(quantityInput, 'Enter a number or fraction between 0.001 and 100,000.');
+    }
+    ingredients.push({
+      name: row.querySelector('[name=ingredient]').value.trim(),
+      quantity,
+      unit: row.querySelector('[name=unit]').value.trim(),
+      category: row.querySelector('[name=category]').value,
+    });
   }
   const meal = {
     id: editingId ?? `custom-${crypto.randomUUID()}`,
     name: nameInput.value.trim(),
-    ingredients: ingredientRows.map(row => ({
-      name: row.querySelector('[name=ingredient]').value.trim(),
-      quantity: row.querySelector('[name=quantity]').valueAsNumber,
-      unit: row.querySelector('[name=unit]').value.trim(),
-      category: row.querySelector('[name=category]').value,
-    })),
+    ingredients,
   };
 
   if (editingId) state.custom = state.custom.map(old => old.id === editingId ? meal : old);
@@ -321,6 +339,14 @@ $('clear-week').addEventListener('click', () => {
 $('share-list').addEventListener('click', shareList);
 $('add-meal').addEventListener('click', () => openEditor());
 $('close-editor').addEventListener('click', () => editor.close());
+editor.addEventListener('close', () => {
+  if (!editor.open && history.state?.[editorHistoryKey]) history.back();
+});
+window.addEventListener('popstate', () => {
+  if (editor.open && !history.state?.[editorHistoryKey]) editor.close();
+});
+editor.addEventListener('focusin', keepEditorFieldVisible);
+window.visualViewport?.addEventListener('resize', keepEditorFieldVisible);
 $('add-ingredient').addEventListener('click', () => addIngredient().focus());
 $('meal-form').addEventListener('submit', saveMeal);
 $('delete-meal').addEventListener('click', deleteMeal);
